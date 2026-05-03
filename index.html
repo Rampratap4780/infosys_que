@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Infosys L3 — Question Bank</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8e8f0;
+    --muted: #666680;
+    --accent: #7c6bff;
+    --accent2: #a594ff;
+    --green: #22c97a;
+    --amber: #f5a623;
+    --coral: #ff6b6b;
+    --teal: #00c9a7;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+  /* Header */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding: 2rem 2.5rem 1.5rem;
+    display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  }
+  .header-left h1 {
+    font-family: var(--mono);
+    font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .header-left h1 span { color: var(--accent2); }
+  .header-left p { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+  /* Stats bar */
+  .stats {
+    display: flex; gap: 1.5rem; flex-wrap: wrap;
+    padding: 1.25rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .stat { display: flex; flex-direction: column; gap: 3px; }
+  .stat-val { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; color: var(--text); }
+  .stat-val.g { color: var(--green); }
+  .stat-val.a { color: var(--accent2); }
+  .stat-val.c { color: var(--coral); }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .prog-bar { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 200px; }
+  .prog-track { flex: 1; height: 4px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.4s ease; }
+  .prog-pct { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); min-width: 36px; text-align: right; }
+
+  /* Controls */
+  .controls {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 1rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .filter-btn {
+    font-family: var(--mono); font-size: 0.72rem; padding: 5px 14px;
+    border: 1px solid var(--border2); border-radius: 4px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.04em;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .sep { width: 1px; height: 20px; background: var(--border2); margin: 0 4px; }
+  .search-wrap { margin-left: auto; position: relative; }
+  .search-wrap input {
+    font-family: var(--sans); font-size: 0.82rem;
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--text); border-radius: 4px; padding: 6px 12px 6px 32px;
+    outline: none; width: 220px; transition: border-color 0.15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--muted); font-weight: 400;
+    padding: 10px 2.5rem; text-align: left; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 10;
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+    cursor: pointer;
+  }
+  tbody tr:hover { background: var(--surface); }
+  tbody tr.solved { opacity: 0.45; }
+  tbody tr.solved td.q-name { text-decoration: line-through; color: var(--muted); }
+  tbody td { padding: 11px 2.5rem; vertical-align: middle; }
+  td.num { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); width: 50px; }
+  td.q-name { font-size: 0.88rem; color: var(--text); }
+  td.topic-cell { width: 120px; }
+  td.diff-cell { width: 110px; }
+  td.lc-cell { width: 110px; }
+  td.check-cell { width: 44px; text-align: center; }
+
+  .topic-tag {
+    font-family: var(--mono); font-size: 0.65rem; padding: 3px 8px;
+    border-radius: 3px; white-space: nowrap;
+  }
+  .t-rec  { background: rgba(0,201,167,0.12); color: var(--teal); border: 1px solid rgba(0,201,167,0.25); }
+  .t-back { background: rgba(124,107,255,0.12); color: var(--accent2); border: 1px solid rgba(124,107,255,0.25); }
+  .t-tree { background: rgba(245,166,35,0.12); color: var(--amber); border: 1px solid rgba(245,166,35,0.25); }
+  .t-graph{ background: rgba(255,107,107,0.12); color: var(--coral); border: 1px solid rgba(255,107,107,0.25); }
+
+  .diff-tag {
+    font-family: var(--mono); font-size: 0.65rem; padding: 3px 8px;
+    border-radius: 3px; white-space: nowrap;
+  }
+  .d-easy   { background: rgba(34,201,122,0.1); color: #22c97a; border: 1px solid rgba(34,201,122,0.2); }
+  .d-medium { background: rgba(245,166,35,0.1); color: #f5a623; border: 1px solid rgba(245,166,35,0.2); }
+  .d-hard   { background: rgba(255,140,90,0.1); color: #ff8c5a; border: 1px solid rgba(255,140,90,0.2); }
+  .d-l3     { background: rgba(255,80,80,0.12); color: #ff6b6b; border: 1px solid rgba(255,80,80,0.25); }
+
+  .lc-link {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--accent2);
+    text-decoration: none; padding: 3px 8px; border: 1px solid rgba(124,107,255,0.3);
+    border-radius: 3px; display: inline-block; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .lc-link:hover { background: rgba(124,107,255,0.15); border-color: var(--accent); }
+  .no-link { font-size: 0.7rem; color: var(--muted); }
+
+  .check-box {
+    width: 18px; height: 18px; border: 1px solid var(--border2); border-radius: 3px;
+    margin: 0 auto; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .solved .check-box { background: var(--green); border-color: var(--green); }
+  .check-box svg { display: none; }
+  .solved .check-box svg { display: block; }
+
+  .topic-section-row td {
+    font-family: var(--mono); font-size: 0.7rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em;
+    background: var(--surface); padding: 8px 2.5rem;
+    border-bottom: 1px solid var(--border);
+    cursor: default;
+  }
+  .topic-section-row:hover { background: var(--surface) !important; }
+
+  .empty-row td { padding: 3rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+  .empty-row:hover { background: transparent !important; cursor: default; }
+
+  .reset-btn {
+    font-family: var(--mono); font-size: 0.68rem; padding: 5px 12px;
+    border: 1px solid var(--border2); border-radius: 4px;
+    background: transparent; color: var(--muted); cursor: pointer; margin-left: 4px;
+    transition: all 0.15s; letter-spacing: 0.04em;
+  }
+  .reset-btn:hover { border-color: var(--coral); color: var(--coral); }
+
+  .day-badge {
+    font-family: var(--mono); font-size: 0.62rem; color: var(--muted);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 3px; padding: 2px 6px; margin-left: 8px;
+  }
+
+  @media (max-width: 700px) {
+    .header, .stats, .controls, thead th, tbody td { padding-left: 1rem; padding-right: 1rem; }
+    .search-wrap input { width: 140px; }
+    td.topic-cell, td.diff-cell { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>Infosys <span>SP L3</span> — Question Bank</h1>
+    <p>100 questions · Recursion · Backtracking · Trees · Graphs · Click any row to mark solved</p>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><span class="stat-val" id="s-total">100</span><span class="stat-label">Total</span></div>
+  <div class="stat"><span class="stat-val g" id="s-solved">0</span><span class="stat-label">Solved</span></div>
+  <div class="stat"><span class="stat-val a" id="s-l3solved">0/40</span><span class="stat-label">L3 solved</span></div>
+  <div class="stat"><span class="stat-val c" id="s-rem">100</span><span class="stat-label">Remaining</span></div>
+  <div class="prog-bar">
+    <div class="prog-track"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+    <span class="prog-pct" id="prog-pct">0%</span>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="setTopic('all',this)">All</button>
+  <button class="filter-btn" onclick="setTopic('Recursion',this)">Recursion</button>
+  <button class="filter-btn" onclick="setTopic('Backtracking',this)">Backtracking</button>
+  <button class="filter-btn" onclick="setTopic('Trees',this)">Trees</button>
+  <button class="filter-btn" onclick="setTopic('Graphs',this)">Graphs</button>
+  <div class="sep"></div>
+  <button class="filter-btn active" id="diff-all" onclick="setDiff('all',this)">All levels</button>
+  <button class="filter-btn" onclick="setDiff('Easy',this)">Easy</button>
+  <button class="filter-btn" onclick="setDiff('Medium',this)">Medium</button>
+  <button class="filter-btn" onclick="setDiff('Hard',this)">Hard</button>
+  <button class="filter-btn" onclick="setDiff('L3',this)">L3 Complex</button>
+  <div class="sep"></div>
+  <button class="filter-btn active" onclick="setStatus('all',this)">All</button>
+  <button class="filter-btn" onclick="setStatus('unsolved',this)">Unsolved</button>
+  <button class="filter-btn" onclick="setStatus('solved',this)">Solved</button>
+  <button class="reset-btn" onclick="resetAll()">Reset</button>
+  <div class="search-wrap">
+    <span class="search-icon">&#9906;</span>
+    <input type="text" id="search" placeholder="Search questions..." oninput="render()">
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:50px">#</th>
+        <th>Question</th>
+        <th style="width:120px">Topic</th>
+        <th style="width:110px">Level</th>
+        <th style="width:120px">LeetCode</th>
+        <th style="width:44px">Done</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const LC_BASE = "https://leetcode.com/problems/";
+const LC_MAP = {
+  509: "fibonacci-number",
+  50: "powx-n",
+  78: "subsets",
+  46: "permutations",
+  22: "generate-parentheses",
+  70: "climbing-stairs",
+  341: "flatten-nested-list-iterator",
+  733: "flood-fill",
+  224: "basic-calculator",
+  96: "unique-binary-search-trees",
+  10: "regular-expression-matching",
+  44: "wildcard-matching",
+  241: "different-ways-to-add-parentheses",
+  439: "ternary-expression-parser",
+  95: "unique-binary-search-trees-ii",
+  779: "k-th-symbol-in-grammar",
+  247: "strobogrammatic-number-ii",
+  90: "subsets-ii",
+  51: "n-queens",
+  37: "sudoku-solver",
+  79: "word-search",
+  39: "combination-sum",
+  40: "combination-sum-ii",
+  17: "letter-combinations-of-a-phone-number",
+  47: "permutations-ii",
+  131: "palindrome-partitioning",
+  93: "restore-ip-addresses",
+  212: "word-search-ii",
+  980: "unique-paths-iii",
+  488: "zuma-game",
+  546: "remove-boxes",
+  52: "n-queens-ii",
+  526: "beautiful-arrangement",
+  679: "24-game",
+  94: "binary-tree-inorder-traversal",
+  102: "binary-tree-level-order-traversal",
+  104: "maximum-depth-of-binary-tree",
+  100: "same-tree",
+  226: "invert-binary-tree",
+  543: "diameter-of-binary-tree",
+  236: "lowest-common-ancestor-of-a-binary-tree",
+  98: "validate-binary-search-tree",
+  103: "binary-tree-zigzag-level-order-traversal",
+  297: "serialize-and-deserialize-binary-tree",
+  105: "construct-binary-tree-from-preorder-and-inorder-traversal",
+  222: "count-complete-tree-nodes",
+  113: "path-sum-ii",
+  114: "flatten-binary-tree-to-linked-list",
+  124: "binary-tree-maximum-path-sum",
+  987: "vertical-order-traversal-of-a-binary-tree",
+  99: "recover-binary-search-tree",
+  662: "maximum-width-of-binary-tree",
+  1448: "count-good-nodes-in-binary-tree",
+  968: "binary-tree-cameras",
+  979: "distribute-coins-in-binary-tree",
+  834: "sum-of-distances-in-tree",
+  1123: "lowest-common-ancestor-of-deepest-leaves",
+  200: "number-of-islands",
+  133: "clone-graph",
+  207: "course-schedule",
+  210: "course-schedule-ii",
+  785: "is-graph-bipartite",
+  743: "network-delay-time",
+  684: "redundant-connection",
+  815: "bus-routes",
+  1584: "min-cost-to-connect-all-points",
+  1192: "critical-connections-in-a-network",
+  126: "word-ladder-ii",
+  332: "reconstruct-itinerary",
+  778: "swim-in-rising-water",
+  1568: "minimum-number-of-days-to-disconnect-island",
+  269: "alien-dictionary",
+  787: "cheapest-flights-within-k-stops",
+};
+
+const questions = [
+  {id:1,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Factorial of N",                              lc:null},
+  {id:2,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Fibonacci with memoization",                  lc:509},
+  {id:3,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Power(x, n) — fast exponentiation",           lc:50},
+  {id:4,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Reverse a string recursively",                lc:null},
+  {id:5,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Sum of digits recursively",                   lc:null},
+  {id:6,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Check palindrome recursively",                lc:null},
+  {id:7,  topic:"Recursion",    day:1,  diff:"Easy",   name:"Count occurrences of digit in number",        lc:null},
+  {id:8,  topic:"Recursion",    day:2,  diff:"Medium", name:"Print all subsets of an array",               lc:78},
+  {id:9,  topic:"Recursion",    day:2,  diff:"Medium", name:"Generate all permutations of a string",       lc:46},
+  {id:10, topic:"Recursion",    day:2,  diff:"Medium", name:"Tower of Hanoi — print all moves",            lc:null},
+  {id:11, topic:"Recursion",    day:2,  diff:"Medium", name:"Generate all balanced parentheses",           lc:22},
+  {id:12, topic:"Recursion",    day:2,  diff:"Medium", name:"Count distinct ways to climb N stairs",       lc:70},
+  {id:13, topic:"Recursion",    day:2,  diff:"Medium", name:"Recursively flatten a nested list",           lc:341},
+  {id:14, topic:"Recursion",    day:2,  diff:"Hard",   name:"Josephus problem — find survivor",            lc:null},
+  {id:15, topic:"Recursion",    day:2,  diff:"Hard",   name:"Flood fill algorithm on a grid",              lc:733},
+  {id:16, topic:"Recursion",    day:2,  diff:"Hard",   name:"Expression evaluation with recursion",        lc:224},
+  {id:17, topic:"Recursion",    day:2,  diff:"Hard",   name:"Count BSTs with N keys (Catalan number)",     lc:96},
+  {id:18, topic:"Recursion",    day:2,  diff:"Hard",   name:"Regular expression matching (* and .)",       lc:10},
+  {id:19, topic:"Recursion",    day:2,  diff:"L3",     name:"Wildcard pattern matching",                   lc:44},
+  {id:20, topic:"Recursion",    day:2,  diff:"L3",     name:"Different ways to add parentheses",           lc:241},
+  {id:21, topic:"Recursion",    day:2,  diff:"L3",     name:"Knight's tour on chessboard (backtrack)",     lc:null},
+  {id:22, topic:"Recursion",    day:2,  diff:"L3",     name:"Parse and evaluate nested ternary expression",lc:439},
+  {id:23, topic:"Recursion",    day:2,  diff:"L3",     name:"Generate all structurally unique BSTs",       lc:95},
+  {id:24, topic:"Recursion",    day:2,  diff:"L3",     name:"K-th symbol in grammar",                     lc:779},
+  {id:25, topic:"Recursion",    day:2,  diff:"L3",     name:"Strobogrammatic number II — generate all",   lc:247},
+
+  {id:26, topic:"Backtracking", day:3,  diff:"Easy",   name:"Subsets (power set)",                        lc:78},
+  {id:27, topic:"Backtracking", day:3,  diff:"Easy",   name:"Subsets II (with duplicates)",               lc:90},
+  {id:28, topic:"Backtracking", day:3,  diff:"Medium", name:"N-Queens problem",                           lc:51},
+  {id:29, topic:"Backtracking", day:3,  diff:"Medium", name:"Sudoku solver",                              lc:37},
+  {id:30, topic:"Backtracking", day:3,  diff:"Medium", name:"Word search in 2D grid",                    lc:79},
+  {id:31, topic:"Backtracking", day:3,  diff:"Medium", name:"Combination sum I (repeated use allowed)",   lc:39},
+  {id:32, topic:"Backtracking", day:3,  diff:"Medium", name:"Combination sum II (no repetition)",         lc:40},
+  {id:33, topic:"Backtracking", day:3,  diff:"Medium", name:"Letter combinations of phone number",        lc:17},
+  {id:34, topic:"Backtracking", day:3,  diff:"Medium", name:"Permutations with duplicates",               lc:47},
+  {id:35, topic:"Backtracking", day:3,  diff:"Medium", name:"Palindrome partitioning",                    lc:131},
+  {id:36, topic:"Backtracking", day:3,  diff:"Medium", name:"Rat in a maze — find all paths",             lc:null},
+  {id:37, topic:"Backtracking", day:3,  diff:"Hard",   name:"M-coloring problem",                         lc:null},
+  {id:38, topic:"Backtracking", day:3,  diff:"Hard",   name:"Hamiltonian path",                           lc:null},
+  {id:39, topic:"Backtracking", day:3,  diff:"Hard",   name:"Cryptarithmetic (SEND + MORE = MONEY)",      lc:null},
+  {id:40, topic:"Backtracking", day:4,  diff:"Hard",   name:"Tug of war — minimum sum difference split",  lc:null},
+  {id:41, topic:"Backtracking", day:4,  diff:"Hard",   name:"K-partition problem — equal sum parts",      lc:null},
+  {id:42, topic:"Backtracking", day:4,  diff:"Hard",   name:"Restore IP addresses",                       lc:93},
+  {id:43, topic:"Backtracking", day:4,  diff:"Hard",   name:"Word search II (Trie + backtracking)",       lc:212},
+  {id:44, topic:"Backtracking", day:5,  diff:"L3",     name:"Unique paths III — visit every cell once",   lc:980},
+  {id:45, topic:"Backtracking", day:5,  diff:"L3",     name:"Zuma game — minimum moves to clear",         lc:488},
+  {id:46, topic:"Backtracking", day:5,  diff:"L3",     name:"Remove boxes — maximize points",             lc:546},
+  {id:47, topic:"Backtracking", day:5,  diff:"L3",     name:"N-Queens II — count all solutions",          lc:52},
+  {id:48, topic:"Backtracking", day:5,  diff:"L3",     name:"Crossword puzzle solver",                    lc:null},
+  {id:49, topic:"Backtracking", day:5,  diff:"L3",     name:"Beautiful arrangement — count valid",        lc:526},
+  {id:50, topic:"Backtracking", day:5,  diff:"L3",     name:"24 game — check if expression equals 24",   lc:679},
+
+  {id:51, topic:"Trees",        day:6,  diff:"Easy",   name:"Inorder / Preorder / Postorder traversal",  lc:94},
+  {id:52, topic:"Trees",        day:6,  diff:"Easy",   name:"Level order traversal (BFS)",               lc:102},
+  {id:53, topic:"Trees",        day:6,  diff:"Easy",   name:"Height of binary tree",                     lc:104},
+  {id:54, topic:"Trees",        day:6,  diff:"Easy",   name:"Check if two trees are identical",          lc:100},
+  {id:55, topic:"Trees",        day:6,  diff:"Easy",   name:"Invert / mirror a binary tree",             lc:226},
+  {id:56, topic:"Trees",        day:7,  diff:"Medium", name:"Diameter of binary tree",                   lc:543},
+  {id:57, topic:"Trees",        day:7,  diff:"Medium", name:"Lowest common ancestor (LCA)",              lc:236},
+  {id:58, topic:"Trees",        day:7,  diff:"Medium", name:"Validate binary search tree",               lc:98},
+  {id:59, topic:"Trees",        day:7,  diff:"Medium", name:"Zigzag level order traversal",              lc:103},
+  {id:60, topic:"Trees",        day:7,  diff:"Medium", name:"Serialize and deserialize binary tree",     lc:297},
+  {id:61, topic:"Trees",        day:8,  diff:"Medium", name:"Construct BT from inorder + preorder",      lc:105},
+  {id:62, topic:"Trees",        day:8,  diff:"Medium", name:"Count nodes in complete binary tree",       lc:222},
+  {id:63, topic:"Trees",        day:8,  diff:"Medium", name:"Path sum II — all root-to-leaf paths",      lc:113},
+  {id:64, topic:"Trees",        day:8,  diff:"Medium", name:"Flatten binary tree to linked list",        lc:114},
+  {id:65, topic:"Trees",        day:9,  diff:"Hard",   name:"Binary tree maximum path sum",              lc:124},
+  {id:66, topic:"Trees",        day:9,  diff:"Hard",   name:"Vertical order traversal",                  lc:987},
+  {id:67, topic:"Trees",        day:9,  diff:"Hard",   name:"Recover BST — two nodes swapped",           lc:99},
+  {id:68, topic:"Trees",        day:9,  diff:"Hard",   name:"Maximum width of binary tree",              lc:662},
+  {id:69, topic:"Trees",        day:9,  diff:"Hard",   name:"Count good nodes in binary tree",           lc:1448},
+  {id:70, topic:"Trees",        day:10, diff:"L3",     name:"Binary tree cameras — minimum cameras",     lc:968},
+  {id:71, topic:"Trees",        day:10, diff:"L3",     name:"Distribute coins in binary tree",           lc:979},
+  {id:72, topic:"Trees",        day:10, diff:"L3",     name:"Sum of distances in tree",                  lc:834},
+  {id:73, topic:"Trees",        day:10, diff:"L3",     name:"LCA of deepest leaves",                    lc:1123},
+  {id:74, topic:"Trees",        day:10, diff:"L3",     name:"Segment tree — range sum with updates",     lc:null},
+  {id:75, topic:"Trees",        day:10, diff:"L3",     name:"Heavy-light decomposition path queries",    lc:null},
+
+  {id:76, topic:"Graphs",       day:11, diff:"Easy",   name:"BFS traversal",                            lc:null},
+  {id:77, topic:"Graphs",       day:11, diff:"Easy",   name:"DFS traversal",                            lc:null},
+  {id:78, topic:"Graphs",       day:11, diff:"Easy",   name:"Number of islands",                        lc:200},
+  {id:79, topic:"Graphs",       day:11, diff:"Easy",   name:"Clone a graph",                            lc:133},
+  {id:80, topic:"Graphs",       day:12, diff:"Medium", name:"Detect cycle in directed graph",           lc:207},
+  {id:81, topic:"Graphs",       day:12, diff:"Medium", name:"Detect cycle in undirected graph",         lc:null},
+  {id:82, topic:"Graphs",       day:12, diff:"Medium", name:"Topological sort (Kahn's + DFS)",          lc:210},
+  {id:83, topic:"Graphs",       day:12, diff:"Medium", name:"Course schedule I & II",                   lc:207},
+  {id:84, topic:"Graphs",       day:12, diff:"Medium", name:"Bipartite check (2-coloring)",             lc:785},
+  {id:85, topic:"Graphs",       day:13, diff:"Medium", name:"Dijkstra's shortest path algorithm",       lc:743},
+  {id:86, topic:"Graphs",       day:13, diff:"Medium", name:"Bellman-Ford — negative weight edges",     lc:null},
+  {id:87, topic:"Graphs",       day:13, diff:"Medium", name:"Floyd-Warshall — all pairs shortest path", lc:null},
+  {id:88, topic:"Graphs",       day:14, diff:"Hard",   name:"Kruskal's minimum spanning tree",          lc:null},
+  {id:89, topic:"Graphs",       day:14, diff:"Hard",   name:"Prim's minimum spanning tree",             lc:null},
+  {id:90, topic:"Graphs",       day:14, diff:"Hard",   name:"Alien dictionary — find character order",  lc:269},
+  {id:91, topic:"Graphs",       day:14, diff:"Hard",   name:"Cheapest flights within K stops",          lc:787},
+  {id:92, topic:"Graphs",       day:14, diff:"Hard",   name:"Union-Find with path compression & rank",  lc:684},
+  {id:93, topic:"Graphs",       day:14, diff:"Hard",   name:"Bus routes — minimum buses to destination",lc:815},
+  {id:94, topic:"Graphs",       day:14, diff:"Hard",   name:"Minimum cost to connect all points",       lc:1584},
+  {id:95, topic:"Graphs",       day:15, diff:"L3",     name:"Strongly connected components (Tarjan's)", lc:null},
+  {id:96, topic:"Graphs",       day:15, diff:"L3",     name:"Articulation points and bridges",          lc:1192},
+  {id:97, topic:"Graphs",       day:16, diff:"L3",     name:"Word ladder II — all shortest paths",      lc:126},
+  {id:98, topic:"Graphs",       day:16, diff:"L3",     name:"Reconstruct itinerary (Eulerian path)",    lc:332},
+  {id:99, topic:"Graphs",       day:16, diff:"L3",     name:"Swim in rising water",                     lc:778},
+  {id:100,topic:"Graphs",       day:16, diff:"L3",     name:"Minimum days to disconnect island",        lc:1568},
+];
+
+let solved = new Set(JSON.parse(localStorage.getItem('infosys_l3_solved') || '[]'));
+let fTopic = 'all', fDiff = 'all', fStatus = 'all';
+
+function save() { try { localStorage.setItem('infosys_l3_solved', JSON.stringify([...solved])); } catch(e){} }
+
+function lcLink(id) {
+  if (!id) return '<span class="no-link">—</span>';
+  const slug = LC_MAP[id];
+  if (!slug) return `<span class="no-link">LC ${id}</span>`;
+  return `<a class="lc-link" href="${LC_BASE}${slug}/" target="_blank" rel="noopener" onclick="event.stopPropagation()">LC ${id} &#8599;</a>`;
+}
+
+function topicClass(t) {
+  return {Recursion:'t-rec',Backtracking:'t-back',Trees:'t-tree',Graphs:'t-graph'}[t];
+}
+function diffClass(d) {
+  return {Easy:'d-easy',Medium:'d-medium',Hard:'d-hard',L3:'d-l3'}[d];
+}
+
+function render() {
+  const search = document.getElementById('search').value.toLowerCase();
+  let filtered = questions.filter(q => {
+    if (fTopic !== 'all' && q.topic !== fTopic) return false;
+    if (fDiff  !== 'all' && q.diff  !== fDiff)  return false;
+    if (fStatus === 'solved'   && !solved.has(q.id)) return false;
+    if (fStatus === 'unsolved' &&  solved.has(q.id)) return false;
+    if (search && !q.name.toLowerCase().includes(search) && !String(q.id).includes(search)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML = '';
+
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No questions match this filter.</td></tr>';
+  } else {
+    const grouped = {};
+    filtered.forEach(q => { if (!grouped[q.topic]) grouped[q.topic] = []; grouped[q.topic].push(q); });
+    Object.entries(grouped).forEach(([topic, qs]) => {
+      const solvedC = qs.filter(q => solved.has(q.id)).length;
+      const hdr = document.createElement('tr');
+      hdr.className = 'topic-section-row';
+      hdr.innerHTML = `<td colspan="6">${topic} &nbsp;·&nbsp; ${solvedC}/${qs.length} solved</td>`;
+      tbody.appendChild(hdr);
+      qs.forEach(q => {
+        const isSolved = solved.has(q.id);
+        const tr = document.createElement('tr');
+        if (isSolved) tr.className = 'solved';
+        tr.innerHTML = `
+          <td class="num">${q.id}</td>
+          <td class="q-name">${q.name} <span class="day-badge">Day ${q.day}</span></td>
+          <td class="topic-cell"><span class="topic-tag ${topicClass(q.topic)}">${q.topic}</span></td>
+          <td class="diff-cell"><span class="diff-tag ${diffClass(q.diff)}">${q.diff === 'L3' ? 'L3 Complex' : q.diff}</span></td>
+          <td class="lc-cell">${lcLink(q.lc)}</td>
+          <td class="check-cell">
+            <div class="check-box">
+              <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
+                <path d="M1 4L3.5 6.5L9 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </td>`;
+        tr.onclick = () => {
+          isSolved ? solved.delete(q.id) : solved.add(q.id);
+          save(); updateStats(); render();
+        };
+        tbody.appendChild(tr);
+      });
+    });
+  }
+  updateStats();
+}
+
+function updateStats() {
+  const s = solved.size;
+  const l3Total = questions.filter(q => q.diff === 'L3').length;
+  const l3Solved = questions.filter(q => q.diff === 'L3' && solved.has(q.id)).length;
+  document.getElementById('s-solved').textContent = s;
+  document.getElementById('s-rem').textContent = 100 - s;
+  document.getElementById('s-l3solved').textContent = l3Solved + '/' + l3Total;
+  const pct = Math.round(s / 100 * 100);
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
+
+function setTopic(v, btn) {
+  fTopic = v;
+  btn.closest('.controls').querySelectorAll('.filter-btn').forEach(b => {
+    const isTopic = ['all','Recursion','Backtracking','Trees','Graphs'].includes(b.textContent.trim()) ||
+                    b.textContent.trim() === 'All';
+    if (isTopic && b !== btn && ['all','Recursion','Backtracking','Trees','Graphs'].includes(b.onclick.toString().match(/'([^']+)'/)?.[1])) {}
+  });
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    const val = b.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    if (['all','Recursion','Backtracking','Trees','Graphs'].includes(val)) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  render();
+}
+
+function setDiff(v, btn) {
+  fDiff = v;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    const val = b.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    if (['all','Easy','Medium','Hard','L3'].includes(val) && val !== v) b.classList.remove('active');
+    if (val === v) b.classList.add('active');
+  });
+  render();
+}
+
+function setStatus(v, btn) {
+  fStatus = v;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    const val = b.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    if (['all','unsolved','solved'].includes(val) && val !== v) b.classList.remove('active');
+    if (val === v) b.classList.add('active');
+  });
+  render();
+}
+
+function resetAll() {
+  if (confirm('Reset all progress?')) { solved.clear(); save(); render(); }
+}
+
+render();
+</script>
+</body>
+</html>
